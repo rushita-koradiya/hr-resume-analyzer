@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Upload a resume in PDF, DOCX, text, or image format and extract a structured summary of the most important information.">
+  <title>Resume Insight Extractor</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236d7cff'/%3E%3Cpath d='M20 14h18l8 8v28H20z' fill='white'/%3E%3Cpath d='M38 14v8h8' fill='%23c7d2fe'/%3E%3Cpath d='M26 32h14M26 39h10' stroke='%236d7cff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <div class="page">
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>
+            <path d="M14 3v5h5"></path>
+            <path d="M9 13h6M9 17h4"></path>
+            <path d="M18.5 2.5 19 4l1.5.5L19 5l-.5 1.5L18 5l-1.5-.5L18 4z" fill="currentColor" stroke="none"></path>
+          </svg>
+        </span>
+        <div>
+          <p class="eyebrow">AI Resume Analyzer</p>
+          <h1>Resume <span>Insight Extractor</span></h1>
+        </div>
+      </div>
+      <p class="header-copy">Upload a resume in PDF, Word, text, or image format and get a clean, structured summary of what matters most.</p>
+    </header>
+
+    <main class="workspace">
+      <section class="panel upload-panel" aria-label="Upload resume">
+        <div class="panel-head">
+          <span class="step-pill">Step 1</span>
+          <h2>Upload resume</h2>
+          <p>Choose the file you want to analyze, then pick an AI provider.</p>
+        </div>
+
+        <form id="extract-form" data-max-mb="{{ max_file_mb }}" data-extensions="{{ supported_extensions | join(',') }}" novalidate>
+          <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-controls="file-input" aria-label="Upload resume file by browsing or dragging and dropping">
+            <span class="drop-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 16V4"></path>
+                <path d="m7 9 5-5 5 5"></path>
+                <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+              </svg>
+            </span>
+            <p class="drop-title">Drag and drop your resume here</p>
+            <p class="drop-sub">or <span class="browse-link">browse files</span></p>
+            <p class="drop-hint">PDF, DOCX, TXT, MD, JPG, PNG, WEBP and more &middot; up to {{ max_file_mb }} MB</p>
+          </div>
+          <input type="file" id="file-input" name="file" accept="{{ supported_extensions | join(',') }}" hidden>
+
+          <div id="file-card" class="file-card hidden">
+            <span class="file-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>
+                <path d="M14 3v5h5"></path>
+              </svg>
+            </span>
+            <div class="file-info">
+              <p id="file-name" class="file-name"></p>
+              <p id="file-meta" class="file-meta"></p>
+            </div>
+            <button type="button" id="remove-file-btn" class="icon-btn" aria-label="Remove selected file" title="Remove file">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 6 6 18M6 6l12 12"></path>
+              </svg>
+            </button>
+          </div>
+
+          <fieldset class="provider-fieldset">
+            <legend>AI provider</legend>
+            <div class="provider-options">
+              {% for provider in providers %}
+              <label class="provider-option">
+                <input type="radio" name="provider" value="{{ provider }}" {% if loop.first %}checked{% endif %}>
+                <span class="provider-card">
+                  <span class="provider-name">{{ provider }}</span>
+                  <span class="provider-desc">
+                    {% if provider == 'Gemini' %}
+                    Reads images, scans, PDFs and text directly
+                    {% else %}
+                    Fast analysis for text-based resumes
+                    {% endif %}
+                  </span>
+                </span>
+              </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+
+          <p id="provider-note" class="provider-note">Images and scanned PDFs are read with Gemini vision first, then analyzed by your selected provider.</p>
+
+          <div id="form-error" class="alert hidden" role="alert"></div>
+
+          <button type="submit" id="submit-btn" class="primary-btn" disabled>
+            <span class="btn-spinner hidden" aria-hidden="true"></span>
+            <span id="submit-label">Extract resume summary</span>
+          </button>
+        </form>
+
+        <div class="privacy-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="10" width="16" height="10" rx="2"></rect>
+            <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+          </svg>
+          <p>Files are processed for this request only and are not stored on the server.</p>
+        </div>
+      </section>
+
+      <section class="panel results-panel" aria-label="Resume summary">
+        <div id="empty-state" class="empty-state">
+          <span class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>
+              <path d="M14 3v5h5"></path>
+              <path d="M9 13h6M9 17h4"></path>
+            </svg>
+          </span>
+          <h2>Your structured summary will appear here</h2>
+          <p>Upload a resume to extract the important points, organized into eight clear sections.</p>
+          <ol class="preview-list">
+            <li><span>1</span>Candidate Overview</li>
+            <li><span>2</span>Contact Information</li>
+            <li><span>3</span>Education</li>
+            <li><span>4</span>Technical Skills</li>
+            <li><span>5</span>Work Experience</li>
+            <li><span>6</span>Projects</li>
+            <li><span>7</span>Certifications</li>
+            <li><span>8</span>Key Achievements</li>
+          </ol>
+        </div>
+
+        <div id="loading-state" class="loading-state hidden" role="status" aria-live="polite">
+          <span class="big-spinner" aria-hidden="true"></span>
+          <h2 id="loading-title">Reading your resume</h2>
+          <p id="loading-message">Extracting the most important details. Gemini can take up to 3 minutes; Groq is faster for text.</p>
+          <div class="skeleton-list" aria-hidden="true">
+            <span class="skeleton skeleton-wide"></span>
+            <span class="skeleton"></span>
+            <span class="skeleton skeleton-short"></span>
+            <span class="skeleton"></span>
+          </div>
+        </div>
+
+        <div id="results" class="results hidden" aria-live="polite">
+          <div class="results-toolbar">
+            <div class="result-heading">
+              <p class="eyebrow">Extracted summary</p>
+              <h2 id="result-filename"></h2>
+              <div id="result-meta" class="meta-row"></div>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" id="copy-btn" class="ghost-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+                  <path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
+                </svg>
+                Copy
+              </button>
+              <button type="button" id="download-txt-btn" class="ghost-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 4v11"></path>
+                  <path d="m7 10 5 5 5-5"></path>
+                  <path d="M5 20h14"></path>
+                </svg>
+                TXT
+              </button>
+              <button type="button" id="download-json-btn" class="ghost-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 4v11"></path>
+                  <path d="m7 10 5 5 5-5"></path>
+                  <path d="M5 20h14"></path>
+                </svg>
+                JSON
+              </button>
+            </div>
+          </div>
+          <div id="sections" class="sections"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Runs locally on Flask &middot; Powered by your configured Gemini and Groq API keys</p>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>
